@@ -41,7 +41,7 @@ PaStream *audio_out;
 
 static void usage(char *program_name)
 {
-	fprintf(stderr, "Usage: %s --in <port> [ --sample-rate <default: 44100> ] [ --buffer-size <default: 256> ] [ --soundbank <filename> ] [ --program <number> ]\n", program_name);
+	fprintf(stderr, "Usage: %s --in <port> [ --sample-rate <default: 44100> ] [ --buffer-size <default: 256> ] [ --soundbank <filename> ] [ --program <number> ] [ --gain <number> ]\n", program_name);
 	exit(1);
 }
 
@@ -362,6 +362,7 @@ int main(int argc, char **argv)
 	int buffer_size = 256;
 	char *soundbank_filename = NULL;
 	int program_number = -1;
+	double fluidsynth_gain = 1.0;
 
 	for (i = 1; i < argc; i++)
 	{
@@ -390,6 +391,11 @@ int main(int argc, char **argv)
 			if (++i == argc) usage(argv[0]);
 			program_number = atol(argv[i]);
 		}
+		else if (strcmp(argv[i], "--gain") == 0)
+		{
+			if (++i == argc) usage(argv[0]);
+			fluidsynth_gain = atof(argv[i]);
+		}
 		else
 		{
 			usage(argv[0]);
@@ -407,7 +413,7 @@ int main(int argc, char **argv)
 #ifdef USE_FLUIDSYNTH
 	fluidsynth_settings = new_fluid_settings();
 	fluid_settings_setnum(fluidsynth_settings, "synth.sample-rate", sample_rate);
-	fluid_settings_setnum(fluidsynth_settings, "synth.gain", 0.9);
+	fluid_settings_setnum(fluidsynth_settings, "synth.gain", fluidsynth_gain);
 	fluidsynth_synth = new_fluid_synth(fluidsynth_settings);
 #endif
 

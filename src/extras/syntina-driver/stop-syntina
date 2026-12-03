@@ -1,0 +1,4 @@
+#!/bin/bash
+killall 'Surge XT' > /dev/null 2>&1
+killall syntina-driver > /dev/null 2>&1
+killall soundbank-synth > /dev/null 2>&1

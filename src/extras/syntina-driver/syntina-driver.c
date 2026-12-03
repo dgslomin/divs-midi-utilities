@@ -28,6 +28,7 @@ typedef enum
 	KEY_FUNCTION_TYPE_PANIC,
 	KEY_FUNCTION_TYPE_ALT,
 	KEY_FUNCTION_TYPE_PROGRAM,
+	KEY_FUNCTION_TYPE_PROGRAM_3_DIGIT,
 	KEY_FUNCTION_TYPE_TRANSPOSE,
 	KEY_FUNCTION_TYPE_LEFT_TRANSPOSE,
 	KEY_FUNCTION_TYPE_RIGHT_TRANSPOSE,
@@ -56,6 +57,12 @@ struct KeyFunction
 			int value;
 		}
 		program;
+
+		struct
+		{
+			int digit;
+		}
+		program_3_digit;
 
 		struct
 		{
@@ -116,6 +123,15 @@ struct SyntinaDriver
 	int alt_down_count;
 	int note_retrig_count[128];
 	int program;
+
+	struct
+	{
+		int accumulator;
+		int digits;
+	}
+	program_3_digit;
+
+	int program_digit;
 	int last_squeeze_amount;
 	int last_tilt_x_amount;
 	int last_tilt_y_amount;
@@ -158,6 +174,8 @@ SyntinaDriver_t SyntinaDriver_new(char *config_filename)
 	syntina_driver->alt_down_count = 0;
 	for (int note = 0; note < 128; note++) syntina_driver->note_retrig_count[note] = 0;
 	syntina_driver->program = 0;
+	syntina_driver->program_3_digit.accumulator = 0;
+	syntina_driver->program_3_digit.digits = 0;
 	for (int cc = 0; cc < 128; cc++) syntina_driver->cc_value[cc] = 0;
 	syntina_driver->cc_increase_set = Set_new(128);
 	for (int cc = 0; cc < 128; cc++) syntina_driver->cc_increase_time[cc] = 0;
@@ -308,6 +326,11 @@ void SyntinaDriver_loadPreset(SyntinaDriver_t syntina_driver, const char *preset
 			syntina_driver->key_function[key][alt].u.program.relative = json_boolean_value(json_object_get(to_json, "relative"));
 			syntina_driver->key_function[key][alt].u.program.value = json_integer_value(json_object_get(to_json, "value"));
 		}
+		else if (strcmp(key_function, "program-3-digit") == 0)
+		{
+			syntina_driver->key_function[key][alt].type = KEY_FUNCTION_TYPE_PROGRAM_3_DIGIT;
+			syntina_driver->key_function[key][alt].u.program_3_digit.digit = json_integer_value(json_object_get(to_json, "digit"));
+		}
 		else if (strcmp(key_function, "transpose") == 0)
 		{
 			syntina_driver->key_function[key][alt].type = KEY_FUNCTION_TYPE_TRANSPOSE;
@@ -425,6 +448,22 @@ void SyntinaDriver_keyDown(SyntinaDriver_t syntina_driver, int key)
 		{
 			syntina_driver->program = clamp_int((syntina_driver->key_function[key][syntina_driver->alt].u.program.relative ? syntina_driver->program : 0) + syntina_driver->key_function[key][syntina_driver->alt].u.program.value, 0, 127);
 			MidiOut_sendProgramChange(syntina_driver->midi_out, 0, syntina_driver->program);
+			break;
+		}
+		case KEY_FUNCTION_TYPE_PROGRAM_3_DIGIT:
+		{
+			syntina_driver->program_3_digit.accumulator *= 10;
+			syntina_driver->program_3_digit.accumulator += syntina_driver->key_function[key][syntina_driver->alt].u.program_3_digit.digit;
+			syntina_driver->program_3_digit.digits++;
+
+			if (syntina_driver->program_3_digit.digits == 3)
+			{
+				syntina_driver->program = clamp_int(syntina_driver->program_3_digit.accumulator, 0, 127);
+				MidiOut_sendProgramChange(syntina_driver->midi_out, 0, syntina_driver->program);
+				syntina_driver->program_3_digit.accumulator = 0;
+				syntina_driver->program_3_digit.digits = 0;
+			}
+
 			break;
 		}
 		case KEY_FUNCTION_TYPE_TRANSPOSE:
