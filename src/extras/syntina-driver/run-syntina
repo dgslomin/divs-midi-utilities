@@ -1,6 +1,6 @@
 #!/bin/bash
 trap "trap - SIGTERM && kill -- -$$" SIGINT SIGTERM EXIT
 pw-jack Surge\ XT &
-../../../bin/soundbank-synth --in 'Midi Through:Midi Through Port-1' --soundbank ../../../../../hold/soundbanks/concertina-20260906/Concertina.sf2 --gain 10.0 &
+../../../bin/soundbank-synth --in 'Midi Through:Midi Through Port-1' --soundbank ../../../../../hold/soundbanks/concertina-20260906/Concertina.sf2 --gain 1.5 &
 ./syntina-driver --config syntina-driver.conf
 
